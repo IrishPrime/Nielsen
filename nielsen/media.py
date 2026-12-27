@@ -322,8 +322,9 @@ class TV(Media):
 
     series: str = ""
     series_id: int = 0
-    season: int = 0
-    episode: int = 0
+    # Zero is valid for specials. Keep missing numbers sortable before them.
+    season: int = -1
+    episode: int = -1
     title: str = ""
 
     def _load_patterns(self) -> None:
@@ -377,8 +378,8 @@ class TV(Media):
 
         self.series = metadata.get("series", "").replace(".", " ").strip().title()
         self.series = self.transform("series")
-        self.season = int(metadata.get("season", 0))
-        self.episode = int(metadata.get("episode", 0))
+        self.season = int(metadata.get("season", -1))
+        self.episode = int(metadata.get("episode", -1))
         self.title = metadata.get("title", "").replace(".", " ").strip()
 
         tags: re.Pattern[str] = re.compile(
@@ -391,13 +392,14 @@ class TV(Media):
     def orgdir(self) -> pathlib.Path:
         """Return the orgdir property."""
 
-        return pathlib.Path(self.library / f"{self.series}/Season {self.season:02d}/")
+        return pathlib.Path(self.library / f"{self.series}/Season {max(0, self.season):02d}/")
 
     def __str__(self) -> str:
         """Return a friendly, human-readable version of the file metadata, fit for
         renaming or display purposes."""
 
-        return f"{self.series or 'Unknown'} -{self.season:02d}.{self.episode:02d}- {self.title or 'Unknown'}"
+        season, episode = max(0, self.season), max(0, self.episode)
+        return f"{self.series or 'Unknown'} -{season:02d}.{episode:02d}- {self.title or 'Unknown'}"
 
     def __repr__(self) -> str:
         """Return a string with enough information to recreate the object."""
