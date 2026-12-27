@@ -177,10 +177,10 @@ class TVMaze:
         if not series_id:
             raise ValueError("No Series ID")
 
-        if not media.season:
+        if media.season < 0:
             raise ValueError("No Season")
 
-        if not media.episode:
+        if media.episode < 0:
             raise ValueError("No Episode Number")
 
         response: requests.Response = self.episodebynumber(

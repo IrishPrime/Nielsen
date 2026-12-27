@@ -964,6 +964,10 @@ def test_get_episode_title_errors(
     with pytest.raises(ValueError):
         fetcher.get_episode_title(empty)
 
+    empty.metadata = {"series": "Ted Lasso", "season": 1}
+    with pytest.raises(ValueError, match="No Episode Number"):
+        fetcher.get_episode_title(empty)
+
 
 def test_set_series_id(fetcher: nielsen.fetcher.TVMaze, config: ConfigParser) -> None:
     """Create a mapping between a series name and a TVMaze series ID."""
@@ -1012,6 +1016,27 @@ def test_fetch(
     assert tv.title == "Trent Crimm: The Independent", (
         "Title should be correctly set after fetching."
     )
+
+
+@pytest.mark.parametrize("season,episode", [(3, 0), (0, 1), (0, 0)])
+def test_fetch_zero_numbers(
+    fetcher: nielsen.fetcher.TVMaze,
+    mock_get: MockType,
+    season: int,
+    episode: int,
+) -> None:
+    """A zero in a filename is a real number, including for specials."""
+
+    tv = nielsen.media.TV(pathlib.Path(f"Ted.Lasso.S{season:02d}E{episode:02d}.mkv"))
+    tv.infer()
+    mock_get.return_value.json.return_value = {"name": "Special"}
+
+    fetcher.fetch(tv)
+
+    mock_get.assert_called_once_with(
+        f"{fetcher.SERVICE}/shows/44458/episodebynumber?season={season}&number={episode}"
+    )
+    assert tv.title == "Special"
 
 
 def test_fetch_no_series_id(
